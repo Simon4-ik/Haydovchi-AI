@@ -1,0 +1,116 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {uid}
+// Fields:
+//   - uid: string (required)
+//   - email: string (required, email format)
+//   - displayName: string
+//   - role: string (required, 'user' or 'admin')
+//   - subscriptionStatus: string ('none' or 'active')
+//   - subscriptionExpiry: string (ISO date)
+//
+// Collection: users/{uid}/progress
+// Document ID: current
+// Fields:
+//   - uid: string (required)
+//   - readinessScore: number (0-100)
+//   - weakTopics: list (strings)
+//   - dailyGoalReached: bool
+//
+// Collection: users/{uid}/history
+// Document ID: {testId}
+// Fields:
+//   - date: timestamp (required)
+//   - score: number (required)
+//   - totalQuestions: number (required)
+//   - topicBreakdown: map (Topic -> % correct)
+//
+// Collection: questions
+// Document ID: {questionId}
+// Fields:
+//   - text: string (required)
+//   - imageUrl: string (optional)
+//   - options: list (strings, required)
+//   - correctOptionIndex: number (required)
+//   - topic: string (required)
+//   - explanation: string (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "baratovarslon8@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.role in ['user', 'admin'] &&
+             (!('displayName' in data) || data.displayName is string) &&
+             (!('subscriptionStatus' in data) || data.subscriptionStatus in ['none', 'active']);
+    }
+
+    function isValidProgress(data) {
+      return data.keys().hasAll(['uid', 'readinessScore']) &&
+             data.uid == request.auth.uid &&
+             data.readinessScore is number && data.readinessScore >= 0 && data.readinessScore <= 100 &&
+             (!('weakTopics' in data) || data.weakTopics is list);
+    }
+
+    function isValidQuestion(data) {
+      return data.keys().hasAll(['text', 'options', 'correctOptionIndex', 'topic']) &&
+             data.text is string && data.text.size() < 2000 &&
+             data.options is list && data.options.size() >= 2 &&
+             data.correctOptionIndex is number &&
+             data.topic is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    (isOwner(userId) && request.resource.data.role == 'user' || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    ((isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin());
+      
+      match /progress/current {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isOwner(userId) && isValidProgress(request.resource.data);
+      }
+
+      match /history/{testId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId);
+      }
+    }
+
+    match /questions/{questionId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidQuestion(request.resource.data);
+    }
+  }
+}

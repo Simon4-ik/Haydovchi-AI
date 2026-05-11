@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores basic user information and settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "subscriptionStatus": { "type": "string", "enum": ["none", "active"] },
+        "subscriptionExpiry": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "UserProgress": {
+      "title": "User Progress",
+      "description": "Tracks user learning progress and readiness.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "readinessScore": { "type": "number" },
+        "weakTopics": { "type": "array", "items": { "type": "string" } },
+        "dailyGoalReached": { "type": "boolean" }
+      },
+      "required": ["uid", "readinessScore"]
+    },
+    "Question": {
+      "title": "Exam Question",
+      "description": "A driving test question.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "options": { "type": "array", "items": { "type": "string" } },
+        "correctOptionIndex": { "type": "number" },
+        "topic": { "type": "string" },
+        "explanation": { "type": "string" }
+      },
+      "required": ["text", "options", "correctOptionIndex", "topic"]
+    },
+    "TestResult": {
+      "title": "Test Result",
+      "description": "The result of a completed exam.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "score": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "topicBreakdown": { "type": "object" }
+      },
+      "required": ["date", "score", "totalQuestions"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "User profile document"
+    },
+    "/users/{uid}/progress/current": {
+      "schema": "UserProgress",
+      "description": "Current progress for the user"
+    },
+    "/users/{uid}/history/{testId}": {
+      "schema": "TestResult",
+      "description": "History of test results"
+    },
+    "/questions/{questionId}": {
+      "schema": "Question",
+      "description": "Exam questions"
+    }
+  }
+}
