@@ -17,7 +17,6 @@
 // Fields:
 //   - uid: string (required)
 //   - readinessScore: number (0-100)
-//   - weakTopics: list (strings)
 //   - dailyGoalReached: bool
 //
 // Collection: users/{uid}/history
@@ -26,17 +25,9 @@
 //   - date: timestamp (required)
 //   - score: number (required)
 //   - totalQuestions: number (required)
-//   - topicBreakdown: map (Topic -> % correct)
 //
-// Collection: questions
-// Document ID: {questionId}
-// Fields:
-//   - text: string (required)
-//   - imageUrl: string (optional)
-//   - options: list (strings, required)
-//   - correctOptionIndex: number (required)
-//   - topic: string (required)
-//   - explanation: string (required)
+// Note: The question bank is shipped as a static asset
+// (public/data/questions.json) and is not stored in Firestore.
 //
 // ===============================================================
 
@@ -47,7 +38,7 @@ service cloud.firestore {
     // ===============================================================
     // Helper Functions
     // ===============================================================
-    
+
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -57,7 +48,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && 
+      return isAuthenticated() &&
         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
          (request.auth.token.email == "baratovarslon8@gmail.com" && request.auth.token.email_verified == true));
     }
@@ -74,16 +65,7 @@ service cloud.firestore {
     function isValidProgress(data) {
       return data.keys().hasAll(['uid', 'readinessScore']) &&
              data.uid == request.auth.uid &&
-             data.readinessScore is number && data.readinessScore >= 0 && data.readinessScore <= 100 &&
-             (!('weakTopics' in data) || data.weakTopics is list);
-    }
-
-    function isValidQuestion(data) {
-      return data.keys().hasAll(['text', 'options', 'correctOptionIndex', 'topic']) &&
-             data.text is string && data.text.size() < 2000 &&
-             data.options is list && data.options.size() >= 2 &&
-             data.correctOptionIndex is number &&
-             data.topic is string;
+             data.readinessScore is number && data.readinessScore >= 0 && data.readinessScore <= 100;
     }
 
     // ===============================================================
@@ -92,11 +74,11 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isAuthenticated() && isValidUser(request.resource.data) && 
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) &&
                     (isOwner(userId) && request.resource.data.role == 'user' || isAdmin());
-      allow update: if isAuthenticated() && isValidUser(request.resource.data) && 
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) &&
                     ((isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin());
-      
+
       match /progress/current {
         allow read: if isOwner(userId) || isAdmin();
         allow write: if isOwner(userId) && isValidProgress(request.resource.data);
@@ -106,11 +88,6 @@ service cloud.firestore {
         allow read: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId);
       }
-    }
-
-    match /questions/{questionId} {
-      allow read: if isAuthenticated();
-      allow write: if isAdmin() && isValidQuestion(request.resource.data);
     }
   }
 }

@@ -1,24 +1,32 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { UserProgress, Topic } from "../types";
+import { UserProgress } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+let aiClient: GoogleGenAI | null = null;
+function getAi(): GoogleGenAI {
+  if (!aiClient) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new Error("GEMINI_API_KEY is not set. Add it to .env.local and restart the dev server.");
+    }
+    aiClient = new GoogleGenAI({ apiKey });
+  }
+  return aiClient;
+}
 
 export async function getAIRecommendation(progress: UserProgress): Promise<{
   recommendation: string;
-  suggestedTopic: Topic;
   dailyPlan: string[];
 }> {
   const prompt = `
     User Progress Data:
     - Readiness Score: ${progress.readinessScore}%
-    - Weak Topics: ${progress.weakTopics.join(', ')}
     - Daily Goal Reached: ${progress.dailyGoalReached}
 
     Based on this data for a student preparing for the Uzbekistan driving test, provide a personalized recommendation.
     The response must be in JSON format.
   `;
 
-  const response = await ai.models.generateContent({
+  const response = await getAi().models.generateContent({
     model: "gemini-3-flash-preview",
     contents: prompt,
     config: {
@@ -28,14 +36,13 @@ export async function getAIRecommendation(progress: UserProgress): Promise<{
         type: Type.OBJECT,
         properties: {
           recommendation: { type: Type.STRING, description: "Encouraging advice in Uzbek" },
-          suggestedTopic: { type: Type.STRING, description: "The most critical topic to study now" },
-          dailyPlan: { 
-            type: Type.ARRAY, 
+          dailyPlan: {
+            type: Type.ARRAY,
             items: { type: Type.STRING },
             description: "3 simple steps for today's study plan"
           }
         },
-        required: ["recommendation", "suggestedTopic", "dailyPlan"]
+        required: ["recommendation", "dailyPlan"]
       }
     }
   });

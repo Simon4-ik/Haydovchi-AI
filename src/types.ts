@@ -1,28 +1,35 @@
-export type Topic = 'Road Signs' | 'Priority Rules' | 'Penalties' | 'Vehicle Equipment' | 'First Aid' | 'General Rules';
-
-export type ExamMode = 'standard' | 'marathon' | 'bilet' | 'topic';
+export type ExamMode = 'standard' | 'marathon' | 'bilet';
 
 export interface ExamConfig {
   mode: ExamMode;
   questionCount: number;
-  topic?: Topic;
-  biletId?: number;
+  biletNumber?: number;
 }
 
 export interface Question {
   id: string;
+  biletNumber: number;
   text: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   options: string[];
   correctOptionIndex: number;
-  topic: Topic;
-  explanation: string;
+  explanation?: string | null;
+}
+
+export interface Bilet {
+  number: number;
+  title?: string | null;
+  description?: string | null;
+}
+
+export interface QuestionBank {
+  bilets: Bilet[];
+  questions: Question[];
 }
 
 export interface UserProgress {
   uid: string;
   readinessScore: number; // 0-100
-  weakTopics: Topic[];
   testHistory: TestResult[];
   dailyGoalReached: boolean;
 }
@@ -32,7 +39,6 @@ export interface TestResult {
   date: string;
   score: number;
   totalQuestions: number;
-  topicBreakdown: Record<Topic, number>; // Topic -> % correct
 }
 
 export interface UserProfile {

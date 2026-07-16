@@ -21,24 +21,9 @@
       "properties": {
         "uid": { "type": "string" },
         "readinessScore": { "type": "number" },
-        "weakTopics": { "type": "array", "items": { "type": "string" } },
         "dailyGoalReached": { "type": "boolean" }
       },
       "required": ["uid", "readinessScore"]
-    },
-    "Question": {
-      "title": "Exam Question",
-      "description": "A driving test question.",
-      "type": "object",
-      "properties": {
-        "text": { "type": "string" },
-        "imageUrl": { "type": "string" },
-        "options": { "type": "array", "items": { "type": "string" } },
-        "correctOptionIndex": { "type": "number" },
-        "topic": { "type": "string" },
-        "explanation": { "type": "string" }
-      },
-      "required": ["text", "options", "correctOptionIndex", "topic"]
     },
     "TestResult": {
       "title": "Test Result",
@@ -48,8 +33,7 @@
         "id": { "type": "string" },
         "date": { "type": "string", "format": "date-time" },
         "score": { "type": "number" },
-        "totalQuestions": { "type": "number" },
-        "topicBreakdown": { "type": "object" }
+        "totalQuestions": { "type": "number" }
       },
       "required": ["date", "score", "totalQuestions"]
     }
@@ -66,10 +50,7 @@
     "/users/{uid}/history/{testId}": {
       "schema": "TestResult",
       "description": "History of test results"
-    },
-    "/questions/{questionId}": {
-      "schema": "Question",
-      "description": "Exam questions"
     }
-  }
+  },
+  "notes": "The question bank ships as a static asset at /data/questions.json and is not stored in Firestore."
 }

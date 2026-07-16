@@ -1,36 +1,38 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-import { Badge } from '../../components/ui/badge';
-import { Brain, Sparkles, BookOpen, ChevronRight, CheckCircle2, Loader2, Zap, Layers, ListChecks, Timer, Award } from 'lucide-react';
+import { Card, CardContent } from '../../components/ui/card';
+import { Brain, Sparkles, Loader2, Zap, ListChecks, Timer, Award } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { UserProgress, Topic, ExamConfig } from '../types';
+import { Bilet, UserProgress, ExamConfig } from '../types';
 import { getAIRecommendation } from '../services/geminiService';
-import LoadingState from '../components/LoadingState';
-import ErrorMessage from '../components/ErrorMessage';
+import { getBilets } from '../lib/questions';
 import PageWrapper from '../components/PageWrapper';
 
 export default function PracticePage() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { user } = useAuth();
   const [progress, setProgress] = useState<UserProgress | null>(null);
-  const [aiData, setAiData] = useState<{ recommendation: string; suggestedTopic: Topic; dailyPlan: string[] } | null>(null);
+  const [aiData, setAiData] = useState<{ recommendation: string; dailyPlan: string[] } | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
-  const [activeTab, setActiveTab] = useState<'themes' | 'bilets' | 'marathon'>('themes');
+  const [bilets, setBilets] = useState<Bilet[]>([]);
+  const [activeTab, setActiveTab] = useState<'bilets' | 'marathon'>('bilets');
 
   useEffect(() => {
     if (!user) return;
-    const unsubscribe = onSnapshot(doc(db, 'users', user.uid, 'progress', 'current'), (doc) => {
-      if (doc.exists()) {
-        setProgress(doc.data() as UserProgress);
+    const unsubscribe = onSnapshot(doc(db, 'users', user.uid, 'progress', 'current'), (snap) => {
+      if (snap.exists()) {
+        setProgress(snap.data() as UserProgress);
       }
     });
     return unsubscribe;
   }, [user]);
+
+  useEffect(() => {
+    getBilets().then(setBilets).catch((err) => console.error('Failed to load bilets:', err));
+  }, []);
 
   useEffect(() => {
     const fetchAi = async () => {
@@ -40,7 +42,7 @@ export default function PracticePage() {
           const data = await getAIRecommendation(progress);
           setAiData(data);
         } catch (error) {
-          console.error("AI Error:", error);
+          console.error('AI Error:', error);
         } finally {
           setLoadingAi(false);
         }
@@ -48,10 +50,6 @@ export default function PracticePage() {
     };
     fetchAi();
   }, [progress]);
-
-  const topics: Topic[] = ['Road Signs', 'Priority Rules', 'Penalties', 'Vehicle Equipment', 'First Aid', 'General Rules'];
-  
-  const bilets = Array.from({ length: 70 }, (_, i) => i + 1);
 
   const startExam = (config: ExamConfig) => {
     navigate('/exam', { state: { config } });
@@ -64,9 +62,9 @@ export default function PracticePage() {
           <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white font-black text-xl">H</div>
           <h1 className="text-xl font-display font-bold">Mashg'ulotlar</h1>
         </div>
-        <Button 
-          variant="ghost" 
-          size="sm" 
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => navigate('/dashboard')}
           className="font-bold text-slate-500 hover:text-slate-900"
         >
@@ -75,11 +73,10 @@ export default function PracticePage() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 pt-8 md:pt-12 space-y-10">
-        {/* AI Recommendation Section */}
         <Card className="border-none shadow-2xl rounded-[3rem] bg-slate-900 text-white overflow-hidden relative group">
           <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2 group-hover:bg-primary/30 transition-colors" />
           <div className="absolute bottom-0 left-0 w-48 h-48 bg-blue-500/10 rounded-full blur-[60px] translate-y-1/2 -translate-x-1/2" />
-          
+
           <CardContent className="p-10 md:p-14 relative z-10">
             <div className="flex items-center gap-3 mb-8">
               <div className="w-10 h-10 rounded-2xl bg-primary/20 flex items-center justify-center">
@@ -87,7 +84,7 @@ export default function PracticePage() {
               </div>
               <span className="text-sm font-black uppercase tracking-[0.2em] text-primary">AI Shaxsiy Reja</span>
             </div>
-            
+
             {loadingAi ? (
               <div className="flex flex-col items-center justify-center py-12 gap-6">
                 <div className="relative">
@@ -104,42 +101,27 @@ export default function PracticePage() {
                 <h2 className="text-3xl md:text-4xl font-display font-bold leading-tight">
                   "{aiData.recommendation}"
                 </h2>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-6">
-                    <div className="flex items-center gap-3">
-                      <div className="w-2 h-2 bg-primary rounded-full" />
-                      <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">Bugungi maqsad</span>
-                    </div>
-                    <div className="bg-white/5 border border-white/10 rounded-[2rem] p-6 flex items-center justify-between">
-                      <div className="font-bold text-lg">{aiData.suggestedTopic}</div>
-                      <Badge className="bg-primary text-white border-none px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
-                        Tavsiya
-                      </Badge>
-                    </div>
-                  </div>
 
-                  <div className="space-y-6">
-                    <div className="flex items-center gap-3">
-                      <div className="w-2 h-2 bg-success rounded-full" />
-                      <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">Qadamlar</span>
-                    </div>
-                    <ul className="space-y-4">
-                      {aiData.dailyPlan.map((step, i) => (
-                        <li key={i} className="flex items-center gap-4 text-slate-300 font-medium">
-                          <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-xs font-black flex-shrink-0">
-                            {i + 1}
-                          </div>
-                          <span className="text-sm leading-relaxed">{step}</span>
-                        </li>
-                      ))}
-                    </ul>
+                <div className="space-y-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-success rounded-full" />
+                    <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">Qadamlar</span>
                   </div>
+                  <ul className="space-y-4">
+                    {aiData.dailyPlan.map((step, i) => (
+                      <li key={i} className="flex items-center gap-4 text-slate-300 font-medium">
+                        <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-xs font-black flex-shrink-0">
+                          {i + 1}
+                        </div>
+                        <span className="text-sm leading-relaxed">{step}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <Button 
-                  className="btn-large w-full bg-primary hover:bg-primary/90 text-white shadow-2xl shadow-primary/40 h-16 text-xl" 
-                  onClick={() => startExam({ mode: 'topic', topic: aiData.suggestedTopic, questionCount: 20 })}
+                <Button
+                  className="btn-large w-full bg-primary hover:bg-primary/90 text-white shadow-2xl shadow-primary/40 h-16 text-xl"
+                  onClick={() => startExam({ mode: 'marathon', questionCount: 20 })}
                 >
                   Mashg'ulotni boshlash
                 </Button>
@@ -155,19 +137,17 @@ export default function PracticePage() {
           </CardContent>
         </Card>
 
-        {/* Categories Tabs */}
         <div className="flex p-1 bg-slate-200 rounded-2xl">
           {[
-            { id: 'themes', label: 'Mavzular', icon: Layers },
             { id: 'bilets', label: 'Biletlar', icon: ListChecks },
-            { id: 'marathon', label: 'Maraton', icon: Zap }
+            { id: 'marathon', label: 'Maraton', icon: Zap },
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id as 'bilets' | 'marathon')}
               className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all ${
-                activeTab === tab.id 
-                  ? 'bg-white text-primary shadow-sm' 
+                activeTab === tab.id
+                  ? 'bg-white text-primary shadow-sm'
                   : 'text-slate-500 hover:text-slate-700'
               }`}
             >
@@ -177,46 +157,21 @@ export default function PracticePage() {
           ))}
         </div>
 
-        {/* Manual Selection Section */}
         <section className="space-y-8">
-          {activeTab === 'themes' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {topics.map((topic, i) => (
-                <button
-                  key={i}
-                  onClick={() => startExam({ mode: 'topic', topic, questionCount: 20 })}
-                  className="w-full flex items-center justify-between p-6 bg-white rounded-[2rem] border-2 border-transparent shadow-sm hover:shadow-xl hover:border-primary/20 transition-all group relative overflow-hidden"
-                >
-                  <div className="flex items-center gap-6 relative z-10">
-                    <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                      <BookOpen className="w-8 h-8 text-slate-400 group-hover:text-primary transition-colors" />
-                    </div>
-                    <div className="text-left">
-                      <div className="font-bold text-xl text-slate-900 mb-1">{topic}</div>
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 bg-success rounded-full" />
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">200+ savollar</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all relative z-10">
-                    <ChevronRight className="w-6 h-6" />
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-
           {activeTab === 'bilets' && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
               {bilets.map((bilet) => (
                 <button
-                  key={bilet}
-                  onClick={() => startExam({ mode: 'bilet', biletId: bilet, questionCount: 10 })}
+                  key={bilet.number}
+                  onClick={() => startExam({ mode: 'bilet', biletNumber: bilet.number, questionCount: 10 })}
                   className="aspect-square bg-white rounded-3xl border-2 border-slate-100 flex flex-col items-center justify-center gap-2 hover:border-primary hover:shadow-lg transition-all group"
+                  title={bilet.title || undefined}
                 >
                   <div className="text-xs font-black text-slate-400 uppercase tracking-widest group-hover:text-primary">Bilet</div>
-                  <div className="text-3xl font-black text-slate-900 group-hover:scale-110 transition-transform">{bilet}</div>
+                  <div className="text-3xl font-black text-slate-900 group-hover:scale-110 transition-transform">{bilet.number}</div>
+                  {bilet.title && (
+                    <div className="text-[10px] font-bold text-slate-400 px-2 text-center truncate w-full">{bilet.title}</div>
+                  )}
                 </button>
               ))}
             </div>
@@ -235,7 +190,7 @@ export default function PracticePage() {
                       50 ta tasodifiy savol. O'z bilimingizni maksimal darajada sinab ko'ring.
                     </p>
                   </div>
-                  <Button 
+                  <Button
                     className="btn-large w-full bg-white text-blue-600 hover:bg-blue-50 h-16 text-xl shadow-2xl shadow-blue-900/20"
                     onClick={() => startExam({ mode: 'marathon', questionCount: 50 })}
                   >
@@ -243,7 +198,7 @@ export default function PracticePage() {
                   </Button>
                 </CardContent>
               </Card>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="card-soft p-8 flex items-center gap-6">
                   <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center">

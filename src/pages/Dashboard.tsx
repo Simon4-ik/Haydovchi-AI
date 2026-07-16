@@ -2,10 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Card, CardContent } from '../../components/ui/card';
 import { Progress } from '../../components/ui/progress';
-import { Badge } from '../../components/ui/badge';
-import { Play, Brain, BookOpen, TrendingUp, AlertCircle, CheckCircle2, Star, ChevronRight, Zap } from 'lucide-react';
+import { Play, Brain, BookOpen, TrendingUp, Star, ChevronRight, Zap } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { UserProgress, ExamConfig } from '../types';
@@ -31,7 +30,6 @@ export default function Dashboard() {
         setProgress({
           uid: user.uid,
           readinessScore: 0,
-          weakTopics: [],
           testHistory: [],
           dailyGoalReached: false
         });
@@ -134,90 +132,42 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Quick Actions */}
-          <section className="space-y-6">
-            <h3 className="text-2xl font-bold flex items-center gap-3">
-              <Star className="w-6 h-6 text-yellow-500 fill-yellow-500" />
-              Tezkor harakatlar
-            </h3>
-            <div className="grid grid-cols-1 gap-4">
-              <button 
-                onClick={() => navigate('/practice')}
-                className="card-soft p-6 flex items-center gap-5 text-left group"
-              >
-                <div className="w-14 h-14 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Brain className="w-7 h-7" />
-                </div>
-                <div>
-                  <div className="font-bold text-lg">AI Mashg'ulot</div>
-                  <div className="text-sm text-slate-500">Zaif mavzularni o'rganish</div>
-                </div>
-                <ChevronRight className="ml-auto w-6 h-6 text-slate-300" />
-              </button>
-              
-              <button 
-                onClick={() => navigate('/progress')}
-                className="card-soft p-6 flex items-center gap-5 text-left group"
-              >
-                <div className="w-14 h-14 bg-green-100 text-green-600 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <TrendingUp className="w-7 h-7" />
-                </div>
-                <div>
-                  <div className="font-bold text-lg">Mening natijalarim</div>
-                  <div className="text-sm text-slate-500">O'sish dinamikasini ko'rish</div>
-                </div>
-                <ChevronRight className="ml-auto w-6 h-6 text-slate-300" />
-              </button>
-            </div>
-          </section>
+        {/* Quick Actions */}
+        <section className="space-y-6">
+          <h3 className="text-2xl font-bold flex items-center gap-3">
+            <Star className="w-6 h-6 text-yellow-500 fill-yellow-500" />
+            Tezkor harakatlar
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <button
+              onClick={() => navigate('/practice')}
+              className="card-soft p-6 flex items-center gap-5 text-left group"
+            >
+              <div className="w-14 h-14 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                <Brain className="w-7 h-7" />
+              </div>
+              <div>
+                <div className="font-bold text-lg">Mashg'ulot</div>
+                <div className="text-sm text-slate-500">Biletlar va maraton</div>
+              </div>
+              <ChevronRight className="ml-auto w-6 h-6 text-slate-300" />
+            </button>
 
-          {/* Weak Topics */}
-          <section className="space-y-6">
-            <h3 className="text-2xl font-bold flex items-center gap-3">
-              <AlertCircle className="w-6 h-6 text-error" />
-              E'tibor bering
-            </h3>
-            <Card className="rounded-3xl border-none shadow-sm overflow-hidden">
-              <CardContent className="p-6">
-                {progress?.weakTopics && progress.weakTopics.length > 0 ? (
-                  <div className="space-y-4">
-                    <p className="text-slate-500 font-medium">Ushbu mavzularda ko'proq xato qilyapsiz:</p>
-                    {progress.weakTopics.map((topic, i) => (
-                      <button 
-                        key={i} 
-                        onClick={() => navigate('/exam', { state: { config: { mode: 'topic', topic, questionCount: 10 } } })}
-                        className="w-full flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 hover:border-primary/30 hover:bg-primary/5 transition-all group"
-                      >
-                        <span className="font-bold text-slate-700 group-hover:text-primary">{topic}</span>
-                        <div className="flex items-center gap-3">
-                          <Badge variant="outline" className="bg-white border-error/20 text-error font-bold">
-                            Qiyin
-                          </Badge>
-                          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-primary" />
-                        </div>
-                      </button>
-                    ))}
-                    <Button 
-                      variant="ghost" 
-                      className="w-full text-primary font-bold hover:bg-primary/5"
-                      onClick={() => navigate('/practice')}
-                    >
-                      Barchasini ko'rish
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-10">
-                    <div className="w-16 h-16 bg-success/10 text-success rounded-full flex items-center justify-center mx-auto mb-4">
-                      <CheckCircle2 className="w-8 h-8" />
-                    </div>
-                    <p className="text-slate-500 font-medium">Hozircha hamma narsa joyida!</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </section>
-        </div>
+            <button
+              onClick={() => navigate('/progress')}
+              className="card-soft p-6 flex items-center gap-5 text-left group"
+            >
+              <div className="w-14 h-14 bg-green-100 text-green-600 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                <TrendingUp className="w-7 h-7" />
+              </div>
+              <div>
+                <div className="font-bold text-lg">Mening natijalarim</div>
+                <div className="text-sm text-slate-500">O'sish dinamikasini ko'rish</div>
+              </div>
+              <ChevronRight className="ml-auto w-6 h-6 text-slate-300" />
+            </button>
+          </div>
+        </section>
 
         {/* Daily Goal */}
         <section className="card-soft p-8 bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-100">

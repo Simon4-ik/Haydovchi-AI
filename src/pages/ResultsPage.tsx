@@ -1,9 +1,8 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-import { Badge } from '../../components/ui/badge';
-import { CheckCircle2, XCircle, Brain, RotateCcw, ChevronRight, AlertCircle } from 'lucide-react';
+import { Card, CardContent } from '../../components/ui/card';
+import { CheckCircle2, XCircle, Brain, RotateCcw, AlertCircle } from 'lucide-react';
 import { Question, TestResult } from '../types';
 import PageWrapper from '../components/PageWrapper';
 
@@ -31,15 +30,6 @@ export default function ResultsPage() {
   }
 
   const passed = result.score >= 16;
-  const percentage = Math.round((result.score / result.totalQuestions) * 100);
-
-  // Group errors by topic
-  const topicErrors: Record<string, number> = {};
-  questions.forEach((q, i) => {
-    if (answers[i] !== q.correctOptionIndex) {
-      topicErrors[q.topic] = (topicErrors[q.topic] || 0) + 1;
-    }
-  });
 
   return (
     <PageWrapper className="bg-slate-50 pb-20 selection:bg-primary/20">
@@ -97,12 +87,12 @@ export default function ResultsPage() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-6 justify-center">
-              <Button 
-                size="lg" 
-                className="btn-large min-w-[240px] shadow-xl shadow-primary/20" 
+              <Button
+                size="lg"
+                className="btn-large min-w-[240px] shadow-xl shadow-primary/20"
                 onClick={() => navigate('/practice')}
               >
-                <Brain className="w-6 h-6 mr-2" /> Zaif mavzularni o'rganish
+                <Brain className="w-6 h-6 mr-2" /> Mashg'ulotga qaytish
               </Button>
               <Button 
                 size="lg" 
@@ -115,45 +105,6 @@ export default function ResultsPage() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Topic Analysis */}
-        <section className="space-y-6">
-          <h3 className="text-2xl font-bold flex items-center gap-3 px-2">
-            <AlertCircle className="w-7 h-7 text-primary" />
-            Mavzular bo'yicha tahlil
-          </h3>
-          <div className="grid grid-cols-1 gap-4">
-            {Object.entries(topicErrors).length > 0 ? (
-              Object.entries(topicErrors).map(([topic, count], i) => (
-                <div key={i} className="card-soft p-6 flex items-center justify-between group">
-                  <div className="flex items-center gap-5">
-                    <div className="w-12 h-12 bg-error/10 text-error rounded-2xl flex items-center justify-center font-black">
-                      {count}
-                    </div>
-                    <div>
-                      <div className="font-bold text-lg text-slate-800">{topic}</div>
-                      <div className="text-sm text-slate-500">mavzusida xatoliklar bor</div>
-                    </div>
-                  </div>
-                  <Button 
-                    variant="ghost" 
-                    className="text-primary font-bold hover:bg-primary/5 rounded-xl"
-                    onClick={() => navigate('/practice', { state: { topic } })}
-                  >
-                    Mashq qilish <ChevronRight className="w-5 h-5 ml-1" />
-                  </Button>
-                </div>
-              ))
-            ) : (
-              <div className="card-soft p-10 text-center">
-                <div className="w-16 h-16 bg-success/10 text-success rounded-full flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle2 className="w-8 h-8" />
-                </div>
-                <p className="text-slate-500 font-bold">Barcha mavzular bo'yicha natijalar ajoyib!</p>
-              </div>
-            )}
-          </div>
-        </section>
 
         {/* Review Questions */}
         <section className="space-y-6">
@@ -169,17 +120,23 @@ export default function ResultsPage() {
               return (
                 <Card key={i} className="border-none shadow-sm rounded-[2rem] overflow-hidden bg-white">
                   <CardContent className="p-8 md:p-10 space-y-8">
-                    <div className="flex justify-between items-start gap-6">
-                      <div className="flex gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-black text-slate-400 flex-shrink-0">
-                          {i + 1}
-                        </div>
-                        <h4 className="text-xl font-bold text-slate-800 leading-tight">{q.text}</h4>
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-black text-slate-400 flex-shrink-0">
+                        {i + 1}
                       </div>
-                      <Badge className="bg-slate-100 text-slate-500 border-none px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest">
-                        {q.topic}
-                      </Badge>
+                      <h4 className="text-xl font-bold text-slate-800 leading-tight">{q.text}</h4>
                     </div>
+
+                    {q.imageUrl && (
+                      <div className="w-full max-w-md mx-auto aspect-[16/9] bg-slate-50 rounded-2xl overflow-hidden">
+                        <img
+                          src={q.imageUrl}
+                          alt="Question"
+                          className="w-full h-full object-contain p-3"
+                          referrerPolicy="no-referrer"
+                        />
+                      </div>
+                    )}
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="p-6 rounded-3xl bg-error/5 border-2 border-error/10 text-error flex flex-col gap-2">
